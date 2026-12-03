@@ -17,7 +17,7 @@ The project runs on a pure asynchronous state machine, consuming less than 1 MB 
 - Reverse Proxy Core - Asynchronous TCP stream proxying between clients and the backend server.
 - Ultra-low Footprint - Extremely light on system resources (~600 KB binary size, <1 MB RAM), ideal for high-density edge deployments.
 - Multi-routing - Gain the ability to route traffic based on the domain and port through which the user has connected.
-- Proxy protocol support - Supports the v2 proxy protocol
+- Proxy protocol support - Supports the v2/v1 proxy protocol
 
 
 ## Configuration (env)
