@@ -1,4 +1,4 @@
-use std::{collections::HashMap, fmt::Error, ops::Add};
+use std::{collections::HashMap, fmt::Error};
 
 use bytes::BytesMut;
 use futures::stream::StreamExt;
@@ -27,10 +27,10 @@ impl TryIntoFrom<String, HashMap<String, String>> for EnvMapper {
         
         let mut last = "";
         for v in foo.into_iter() {
-            if (last.is_empty()) {
+            if last.is_empty() {
                 last = v;
             } else {
-                if (last == v) {
+                if last == v {
                     return Err(Error::default());
                 }
                 bar.insert(String::from(last), String::from(v));
@@ -70,11 +70,11 @@ impl<T> TryMutAsyncFrom<T, RoamingResult> for RoamingMapper
 where 
     T: Stream<Item = Result<PacketFrame, std::io::Error>> + Unpin
 {
-    async fn try_mut_async_from(mut value: &mut T) -> Result<RoamingResult, Error> {
+    async fn try_mut_async_from(value: &mut T) -> Result<RoamingResult, Error> {
         //6
         //1037
         if let Some(Ok(mut frame)) = value.next().await {
-            if (frame.bytes.len() < 6 || frame.bytes.len() > 1037) {return Err(Error::default());}
+            if frame.bytes.len() < 6 || frame.bytes.len() > 1037 {return Err(Error::default());}
             let offset = frame.offset + 1 + 2;
             
             let src = &mut frame.bytes[offset..];
