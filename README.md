@@ -15,7 +15,7 @@ The project runs on a pure asynchronous state machine, consuming less than 1 MB 
 
 ## Features
 - Reverse Proxy Core - Asynchronous TCP stream proxying between clients and the backend server.
-- Ultra-low Footprint - Extremely light on system resources (~250 KB binary size, <1 MB RAM), ideal for high-density edge deployments.
+- Ultra-low Footprint - Extremely light on system resources (~600 KB binary size, <1 MB RAM), ideal for high-density edge deployments.
 - Multi-routing - Gain the ability to route traffic based on the domain and port through which the user has connected.
 - Proxy protocol support - Supports the v2 proxy protocol
 
@@ -29,7 +29,7 @@ The project runs on a pure asynchronous state machine, consuming less than 1 MB 
 	The semicolon (;) character acts as a separator between the listening and forwarding addresses.
 	Example: set ROAMING=best.server.com:25565;cool.server.com:25566
 - HAPROXY;
-  Environment variable that controls support for the Proxy Protocol v2. Accepts the values ​v1/v2 (other == false (false is default))
+  Environment variable that controls support for the Proxy Protocol v2/v1. Accepts the values ​v1/v2 (other == false (false is default))
   Example: set HAPROXY=v2
 
 
