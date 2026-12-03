@@ -31,6 +31,9 @@ The project runs on a pure asynchronous state machine, consuming less than 1 MB 
 - HAPROXY;
   Environment variable that controls support for the Proxy Protocol v2/v1. Accepts the values ​v1/v2 (other == false (false is default))
   Example: set HAPROXY=v2
+- PING_TTS;
+  Cache lifetime for status packets. Measured in milliseconds. The default value is 0, which means no caching.
+  Example: set PING_TTS=5000
 
 
 ## Similar Projects
