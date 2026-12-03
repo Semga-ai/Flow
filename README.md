@@ -10,7 +10,7 @@
 
 An ultra-lightweight, high-performance Minecraft reverse proxy built from the ground up in Rust. It functions as an intelligent edge-gate that intercepts incoming player connections, processes initial protocol states, and establishes a secure tunnel to your backend server with near-zero overhead.
 
-The project runs on a pure asynchronous state machine, consuming less than 1 MB of RAM (~850 KB) in idle. The compiled executable size is only ~230 KB, making it significantly lighter than traditional Java or Goland alternatives.
+The project runs on a pure asynchronous state machine, consuming less than 1 MB of RAM (~600 KB) in idle. The compiled executable size is only ~600 KB, making it significantly lighter than traditional Java or Goland alternatives.
 
 
 ## Features
@@ -29,8 +29,8 @@ The project runs on a pure asynchronous state machine, consuming less than 1 MB 
 	The semicolon (;) character acts as a separator between the listening and forwarding addresses.
 	Example: set ROAMING=best.server.com:25565;cool.server.com:25566
 - HAPROXY;
-  Environment variable that controls support for the Proxy Protocol v2. Accepts the values ​​true/false (false is the default)
-  Example: set HAPROXY=true
+  Environment variable that controls support for the Proxy Protocol v2. Accepts the values ​v1/v2 (other == false (false is default))
+  Example: set HAPROXY=v2
 
 
 ## Similar Projects
