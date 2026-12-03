@@ -1,4 +1,4 @@
-use std::{net::SocketAddr, sync::{Arc, atomic::AtomicU8}};
+use std::{sync::{Arc, atomic::AtomicU8}, time::Duration};
 
 use futures::StreamExt;
 use futures_core::Stream;
@@ -27,12 +27,8 @@ where
         }
     }
 
-    /// Returns a mutable reference to the get mut ref inner of this [`Client<T, D>`].
-    pub fn get_mut_ref_inner(self: &mut Self) -> &mut ImplClient<T, D> {
-        &mut self.inner
-    }
+    pub async fn foo(mut self: Self) {
 
-    pub async fn foo(self: &mut Self) {
         while let Some(raw) = self.inner.next().await {
             match raw {
                 Ok(mut frame) => {
@@ -40,7 +36,6 @@ where
                     self.inner.flush().await.unwrap();
                 }
                 Err(e) => {
-                    println!("{}", e);
                     break;
                 }
             }

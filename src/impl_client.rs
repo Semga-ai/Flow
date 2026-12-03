@@ -1,4 +1,4 @@
-use std::{pin::Pin, sync::{Arc, atomic::AtomicU8}, task::Poll};
+use std::{io::Error, pin::Pin, sync::{Arc, atomic::AtomicU8}, task::Poll};
 use pin_project_lite::pin_project;
 use futures_core::Stream;
 use tokio::io::AsyncWrite;
@@ -14,10 +14,12 @@ pin_project! {
     {
         #[pin]
         reader: T,
+
         #[pin]
         writer: D
     }
 }
+
 
 impl<T, D> ImplClient<T, D>
 where 
@@ -31,28 +33,8 @@ where
             writer: writer
         }
     }
-
-    pub fn get_ref_reader(self: &mut Self) -> &T {
-        &self.reader
-    }
-
-    pub fn get_mut_ref_reader(self: &mut Self) -> &mut T {
-        &mut self.reader
-    }
-
-    pub fn get_ref_writer(self: &mut Self) -> &D {
-        &self.writer
-    }
-
-    pub fn get_mut_ref_writer(self: &mut Self) -> &mut D {
-        &mut self.writer
-    }
-
-    pub fn get_pinned_reader(self: Pin<&mut Self>) -> Pin<&mut T> {
-        self.project().reader
-    }
-
 }
+
 
 impl<T, D> Stream for ImplClient<T, D>
 where 
