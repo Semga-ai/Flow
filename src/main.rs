@@ -1,8 +1,6 @@
-mod codecs;
-mod roaming;
-
 use std::{collections::{HashMap, HashSet}, env, net::SocketAddr, str::FromStr, time::{Instant}};
-use crate::{codecs::FragmentCodec, roaming::{EnvMapper, RoamingMapper, TryIntoFrom, TryMutAsyncFrom}};
+use flow_util::roaming::{EnvMapper, RoamingMapper, TryIntoFrom, TryMutAsyncFrom};
+use flow_protocol::codecs::FragmentCodec;
 use bytes::BytesMut;
 use futures::StreamExt;
 use proxy_protocol_rs::HeaderBuilder;
@@ -14,8 +12,6 @@ struct PingCash {
     pub tts: Instant,
     pub cash: BytesMut
 }
-
-
 
 
 #[tokio::main]
@@ -60,22 +56,18 @@ async fn main() {
             let (server_reader, mut server_writer) = stream.into_split();
             let mut server_reader = FramedRead::new(server_reader, FragmentCodec {});
             
-            
-            if (vl.bytes.last().unwrap() & 0xFF) == 1 {
-                if proxy_env.eq("v1") {
-                    server_writer.write_all(&HeaderBuilder::v1_proxy(source, SocketAddr::from_str(out).unwrap()).build()).await.unwrap();
-                    server_writer.flush().await.unwrap();
-                }
-                if proxy_env.eq("v2") {
-                    server_writer.write_all(&HeaderBuilder::v2_proxy(source, SocketAddr::from_str(out).unwrap()).build()).await.unwrap();
-                    server_writer.flush().await.unwrap();
-                }
-
-
-                server_writer.write_all(&vl.bytes).await.unwrap();
+            if proxy_env.eq("v1") {
+                server_writer.write_all(&HeaderBuilder::v1_proxy(source, SocketAddr::from_str(out).unwrap()).build()).await.unwrap();
                 server_writer.flush().await.unwrap();
+            }
+            if proxy_env.eq("v2") {
+                server_writer.write_all(&HeaderBuilder::v2_proxy(source, SocketAddr::from_str(out).unwrap()).build()).await.unwrap();
+                server_writer.flush().await.unwrap();
+            }
+            server_writer.write_all(&vl.bytes).await.unwrap();
+            server_writer.flush().await.unwrap();
 
-
+            if (vl.bytes.last().unwrap() & 0xFF) == 1 {
                 if let Some(Ok(q)) = reader_client_codec.next().await {
 
 
@@ -138,18 +130,6 @@ async fn main() {
                     }
                 }
             } else {
-                if proxy_env.eq("v1") {
-                    server_writer.write_all(&HeaderBuilder::v1_proxy(source, SocketAddr::from_str(out).unwrap()).build()).await.unwrap();
-                    server_writer.flush().await.unwrap();
-                }
-                if proxy_env.eq("v2") {
-                    server_writer.write_all(&HeaderBuilder::v2_proxy(source, SocketAddr::from_str(out).unwrap()).build()).await.unwrap();
-                    server_writer.flush().await.unwrap();
-                }
-                server_writer.write_all(&vl.bytes).await.unwrap();
-                server_writer.flush().await.unwrap();
-
-
                 let mut task1 = tokio::spawn(async move {
                     let mut cd = reader_client_codec.map_decoder(|_| BytesCodec::new());
 

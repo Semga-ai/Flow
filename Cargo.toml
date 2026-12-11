@@ -3,7 +3,7 @@ name = "proxy"
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
+[workspace.dependencies]
 bytes = "1.12.0"
 tokio = { version = "1", default-features = false, features = ["rt", "rt-multi-thread", "net", "time", "macros", "io-util"] }
 tokio-util = { version = "0.7", features = ["codec", "net"] }
@@ -11,7 +11,18 @@ futures = { version = "0.3.34", default-features = false, features = ["std", "al
 futures-core = "0.3"
 pin-project-lite = "0.2"
 proxy-protocol-rs = "0.8"
+flow_protocol = { path = "crates/flow_protocol", version = "0.1.0" }
+flow_util = { path = "crates/flow_util", version = "0.1.0" }
 
+[dependencies]
+bytes = { workspace = true }
+futures = { workspace = true }
+futures-core = { workspace = true }
+proxy-protocol-rs = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+flow_protocol = { workspace = true }
+flow_util = { workspace = true }
 
 [profile.release]
 opt-level = "z"

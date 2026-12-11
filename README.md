@@ -28,7 +28,7 @@ The project runs on a pure asynchronous state machine, consuming less than 1 MB 
 - ROAMING;
 	Routing string. Format: "listen:port;forward:port;listen2:port;forward2:port".
 	The semicolon (;) character acts as a separator between the listening and forwarding addresses.
-	Example: set ROAMING=best.server.com:25565;cool.server.com:25566
+	Example: set ROAMING=best.server.com:25565;1.1.1.1:25566
 - HAPROXY;
   Environment variable that controls support for the Proxy Protocol v2/v1. Accepts the values ​v1/v2 (other == false (false is default))
   Example: set HAPROXY=v2

@@ -4,12 +4,11 @@ use bytes::BytesMut;
 use futures::stream::StreamExt;
 use futures_core::Stream;
 
-use crate::codecs::PacketFrame;
+use flow_protocol::codecs::PacketFrame;
 
 pub trait TryIntoFrom<T, D>: Sized {
     fn try_into_from(value: T) -> Result<D, Error>;
 }
-
 
 
 #[derive(Debug)]
