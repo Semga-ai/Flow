@@ -16,11 +16,11 @@ struct PingCash {
 
 #[tokio::main]
 async fn main() {
-    let _ = dotenvy::dotenv();
-    
+    let _ = dotenvy::from_filename("flow-config.env");
+
     let mapper = Box::leak(
             Box::new(
-                EnvMapper::try_into_from(env::var("ROAMING").expect("Roaming env mapper is errored")).expect("Roaming env mapper is errored")
+                EnvMapper::try_into_from(env::var("ROAMING").expect("Roaming ENV is invalid!")).expect("Roaming ENV is invalid!")
             )
         );
     let mut connections_set: HashSet<SocketAddr> = HashSet::new();
