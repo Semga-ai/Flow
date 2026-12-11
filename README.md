@@ -37,6 +37,14 @@ The project runs on a pure asynchronous state machine, consuming less than 1 MB 
   Example: set PING_TTS=5000
 
 
+## Build
+For linux:
+- cargo build --target x86_64-unknown-linux-musl --release
+
+Other:
+- cargo build --release
+
+
 ## Similar Projects
 - https://github.com/itzg/mc-router
 - https://github.com/haveachin/infrared
