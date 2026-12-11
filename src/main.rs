@@ -16,6 +16,8 @@ struct PingCash {
 
 #[tokio::main]
 async fn main() {
+    let _ = dotenvy::dotenv();
+    
     let mapper = Box::leak(
             Box::new(
                 EnvMapper::try_into_from(env::var("ROAMING").expect("Roaming env mapper is errored")).expect("Roaming env mapper is errored")

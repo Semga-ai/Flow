@@ -23,6 +23,7 @@ tokio = { workspace = true }
 tokio-util = { workspace = true }
 flow_protocol = { workspace = true }
 flow_util = { workspace = true }
+dotenvy = "0.15"
 
 [profile.release]
 opt-level = "z"
