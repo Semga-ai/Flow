@@ -91,6 +91,7 @@ async fn main() {
                                     client_writer.flush().await.unwrap();
                                     mp.insert(vl.domain, PingCash { tts: Instant::now(), cash: frame.bytes }).unwrap();
                                 } else {
+                                    connections_set.remove(&source);
                                     drop(reader_client_codec);
                                     drop(client_writer);
                                     drop(server_reader);
@@ -112,6 +113,7 @@ async fn main() {
                                 client_writer.flush().await.unwrap();
                                 mp.insert(vl.domain, PingCash { tts: Instant::now(), cash: frame.bytes });
                             } else {
+                                connections_set.remove(&source);
                                 drop(reader_client_codec);
                                 drop(client_writer);
                                 drop(server_reader);
