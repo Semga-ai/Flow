@@ -1,10 +1,10 @@
-use std::{collections::{HashMap, HashSet}, env, net::SocketAddr, str::FromStr, sync::Arc, time::Instant};
+use std::{collections::{HashMap, HashSet}, env, net::SocketAddr, str::FromStr, sync::Arc, time::{Duration, Instant}};
 use flow_util::roaming::{EnvMapper, RoamingMapper, TryIntoFrom, TryMutAsyncFrom};
 use flow_protocol::codecs::FragmentCodec;
 use bytes::BytesMut;
 use futures::{StreamExt};
 use proxy_protocol_rs::HeaderBuilder;
-use tokio::{io::AsyncWriteExt, net::{TcpListener, TcpStream}, sync::{Mutex}};
+use tokio::{io::AsyncWriteExt, net::{TcpListener, TcpStream}, sync::Mutex, time::timeout};
 use tokio_util::codec::{BytesCodec, FramedRead};
 
 
@@ -43,7 +43,12 @@ async fn main() {
         //Base tcp client part
         //
 
-        let (socket, _) = listener.accept().await.expect("Accept tcp-client error!");
+        let foo = listener.accept().await;
+        if let Err(e) = foo {
+            eprintln!("{}", e);
+            continue;
+        }
+        let (socket, _) = foo.unwrap();
 
         let _ = socket.set_nodelay(true);
         let source = socket.peer_addr();
@@ -53,7 +58,7 @@ async fn main() {
             drop(socket);
             continue;
         }
-        let source = source.unwrap();
+        let source = source.expect("2");
         eprintln!("Accepted connection from {}", source);
 
         if session_set.lock().await.contains(&source) {
@@ -61,8 +66,6 @@ async fn main() {
             drop(socket);
             continue;
         }
-
-
         let (client_reader, mut client_writer) = socket.into_split();
         let mut reader_client_codec = FramedRead::new(client_reader, FragmentCodec {});
 
@@ -80,7 +83,12 @@ async fn main() {
             //Base tcp server part
             //
 
-            let stream = TcpStream::connect(out).await.expect("Tcp {source} to {out} failed");
+            let stream = TcpStream::connect(out).await;
+            if let Err(e) = stream {
+                eprintln!("Tcp to {} failed", out);
+                continue;
+            }
+            let stream = stream.unwrap();
             let _ = stream.set_nodelay(true);
             let (server_reader, mut server_writer) = stream.into_split();
             let mut server_reader = FramedRead::new(server_reader, FragmentCodec {});
@@ -90,24 +98,42 @@ async fn main() {
             //
             //Proxy protocol env initialize on a server
             //
-
+            
             if proxy_env.eq("v1") {
-                server_writer.write_all(&HeaderBuilder::v1_proxy(source, SocketAddr::from_str(out).expect(&format!("Proxy protocol {} build failed!", proxy_env))).build()).await.expect(&format!("Proxy protocol {} build failed!", proxy_env));
-                server_writer.flush().await.expect(&format!("Proxy protocol {} build failed!", proxy_env));
+                let foo = SocketAddr::from_str(out);
+                if let Err(e) = foo {
+                    eprintln!("{}", e);
+                    continue;
+                }
+                let foo = foo.unwrap();
+                let _ = server_writer.write_all(&HeaderBuilder::v1_proxy(source, foo).build()).await;
+                let _ = server_writer.flush().await;
             }
             if proxy_env.eq("v2") {
-                server_writer.write_all(&HeaderBuilder::v2_proxy(source, SocketAddr::from_str(out).expect(&format!("Proxy protocol {} build failed!", proxy_env))).build()).await.expect(&format!("Proxy protocol {} build failed!", proxy_env));
-                server_writer.flush().await.expect(&format!("Proxy protocol {} build failed!", proxy_env));
+                let foo = SocketAddr::from_str(out);
+                if let Err(e) = foo {
+                    eprintln!("{}", e);
+                    continue;
+                }
+                let foo = foo.unwrap();
+                let _ = server_writer.write_all(&HeaderBuilder::v2_proxy(source, foo).build()).await;
+                let _ = server_writer.flush().await;
             }
 
             //
             //If the payload is ping
             //
+            let foo = vl.bytes.last();
+            if foo.is_none() {
+                eprintln!("The last byte in the handshake packet is zero!");
+                continue;
+            }
+            let foo = foo.unwrap();
 
-            if (vl.bytes.last().expect("Failed parsing handshake packet type!") & 0xFF) == 1 {
-                let status_client = reader_client_codec.next().await;
+            if (foo & 0xFF) == 1 {
+                let status_client = timeout(Duration::from_millis(600), reader_client_codec.next()).await;
 
-                if let Some(Ok(status)) = status_client {
+                if let Ok(Some(Ok(status))) = status_client {
                     let cache: Option<&PingCache> = ping_cache.get(&vl.domain);
                     match cache {
                         Some(me) => {
@@ -125,8 +151,16 @@ async fn main() {
 
                                     let res = server_reader.next().await;
                                     if let Some(Ok(frame)) = res {
-                                        let _ = client_writer.write_all(&frame.bytes).await;
-                                        let _ = client_writer.flush().await;
+                                        let quux = timeout(Duration::from_millis(600),client_writer.write_all(&frame.bytes)).await;
+                                        let quuz = timeout(Duration::from_millis(600),client_writer.flush()).await;
+                                        if quux.is_err() || quuz.is_err() {
+                                            session_set.lock().await.remove(&source);
+                                            drop(reader_client_codec);
+                                            drop(client_writer);
+                                            drop(server_reader);
+                                            drop(server_writer);
+                                            continue;
+                                        }
                                         ping_cache.insert(vl.domain, PingCache { tts: Instant::now(), cash: frame.bytes });
                                     }
                                 }
@@ -135,9 +169,17 @@ async fn main() {
                                 //If the cache is valid
                                 //
                                 _ => {
-                                    eprintln!("Return cache ping for ", source);
-                                    let _ = client_writer.write_all(&me.cash).await;
-                                    let _ = client_writer.flush().await;
+                                    eprintln!("Return cache ping for {}", source);
+                                    let quux = timeout(Duration::from_millis(600),client_writer.write_all(&me.cash)).await;
+                                    let quuz = timeout(Duration::from_millis(600),client_writer.flush()).await;
+                                    if quux.is_err() || quuz.is_err() {
+                                        session_set.lock().await.remove(&source);
+                                        drop(reader_client_codec);
+                                        drop(client_writer);
+                                        drop(server_reader);
+                                        drop(server_writer);
+                                        continue;
+                                    }
                                 }
                             }
                         }
@@ -157,8 +199,16 @@ async fn main() {
 
                             let res = server_reader.next().await;
                             if let Some(Ok(frame)) = res {
-                                let _ = client_writer.write_all(&frame.bytes).await;
-                                let _ = client_writer.flush().await;
+                                let quux = client_writer.write_all(&frame.bytes).await;
+                                let quuz = client_writer.flush().await;
+                                if quux.is_err() || quuz.is_err() {
+                                    session_set.lock().await.remove(&source);
+                                    drop(reader_client_codec);
+                                    drop(client_writer);
+                                    drop(server_reader);
+                                    drop(server_writer);
+                                    continue;
+                                }
                                 ping_cache.insert(vl.domain, PingCache { tts: Instant::now(), cash: frame.bytes });
                             }
                         }
@@ -166,10 +216,18 @@ async fn main() {
                 }
 
 
-                let res = reader_client_codec.next().await;
-                if let Some(Ok(frame)) = res {
-                    let _ = client_writer.write_all(&frame.bytes).await;
-                    let _ = client_writer.flush().await;
+                let res = timeout(Duration::from_millis(600),reader_client_codec.next()).await;
+                if let Ok(Some(Ok(frame))) = res {
+                    let quux = client_writer.write_all(&frame.bytes).await;
+                    let quuz = client_writer.flush().await;
+                    if quux.is_err() || quuz.is_err() {
+                        session_set.lock().await.remove(&source);
+                        drop(reader_client_codec);
+                        drop(client_writer);
+                        drop(server_reader);
+                        drop(server_writer);
+                        continue;
+                    }
                 }
 
 
@@ -184,7 +242,6 @@ async fn main() {
                 let _ = server_writer.write_all(&vl.bytes).await;
                 let _ = server_writer.flush().await;
 
-                eprintln!("Started proxy core by", source);
                 let ss = Arc::clone(&session_set);
                 tokio::spawn( async move {
                     let mut task1 = tokio::spawn(async move {
@@ -213,24 +270,24 @@ async fn main() {
 
                     tokio::select! {
                         _ = &mut task1 => {
-                            eprintln!("Closed connection from ", source);
+                            eprintln!("Closed connection from {} by client", source);
                             ss.lock().await.remove(&source);
                             task2.abort();
                         }
                         _ = &mut task2 => {
-                            eprintln!("Closed connection from ", source);
+                            eprintln!("Closed connection from {} by server", source);
                             ss.lock().await.remove(&source);
                             task1.abort();
                         }
                     }
+                    
                 });
             }
         } else {
-            eprintln!("Closed connection from ", source);
+            eprintln!("Closed just connection from {}", source);
             session_set.lock().await.remove(&source);
             drop(reader_client_codec);
             drop(client_writer);
         }
-
     }
 }

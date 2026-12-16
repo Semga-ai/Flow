@@ -1,8 +1,9 @@
-use std::{collections::HashMap, fmt::Error};
+use std::{collections::HashMap, fmt::Error, time::Duration};
 
 use bytes::BytesMut;
 use futures::stream::StreamExt;
 use futures_core::Stream;
+use tokio::time::timeout;
 
 use flow_protocol::codecs::PacketFrame;
 
@@ -70,7 +71,7 @@ where
     async fn try_mut_async_from(value: &mut T) -> Result<RoamingResult, Error> {
         //6
         //1037
-        if let Some(Ok(mut frame)) = value.next().await {
+        if let Ok(Some(Ok(mut frame))) = timeout(Duration::from_millis(400), value.next()).await {
             if frame.bytes.len() < 6 || frame.bytes.len() > 1037 {return Err(Error::default());}
             let offset = frame.offset + 1 + 2;
             
@@ -94,7 +95,14 @@ where
             }
 
             let src = &mut frame.bytes[offset + position..offset + position + full_lenght as usize];
-            let mut src = String::from_utf8(src.to_vec()).unwrap();
+            let mut src = String::from_utf8(src.to_vec());
+
+            if let Err(e) = src {
+                eprintln!("{}", e);
+                return Err(Error::default());
+            }
+
+            let mut src = src.unwrap();
 
             src += ":";
             src += &u16::from_be_bytes(frame.bytes[offset + position + full_lenght as usize..offset + position + full_lenght as usize + 2].try_into().unwrap()).to_string();

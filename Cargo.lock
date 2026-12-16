@@ -46,6 +46,8 @@ dependencies = [
  "flow_protocol",
  "futures",
  "futures-core",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]

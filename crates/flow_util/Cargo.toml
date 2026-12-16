@@ -8,3 +8,5 @@ futures = { workspace = true }
 futures-core = { workspace = true }
 bytes = { workspace = true }
 flow_protocol = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
